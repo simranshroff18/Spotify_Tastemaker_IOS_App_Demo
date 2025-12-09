@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Spotify Tastemaker - iOS App</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --spotify-black: #000000;
+            --spotify-dark: #121212;
+            --spotify-darker: #181818;
+            --spotify-green: #1DB954;
+            --spotify-green-hover: #1ed760;
+            --spotify-gray: #B3B3B3;
+            --spotify-white: #FFFFFF;
+            --accent-purple: #8B5CF6;
+            --accent-blue: #3B82F6;
+            --accent-pink: #EC4899;
+            --accent-yellow: #F59E0B;
+            --status-bar-height: 47px;
+            --bottom-nav-height: 83px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            background: var(--spotify-black);
+            color: var(--spotify-white);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            touch-action: pan-y;
+            max-width: 430px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .ios-app {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            background: var(--spotify-black);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* iOS Status Bar */
+        .status-bar {
+            height: var(--status-bar-height);
+            background: var(--spotify-black);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 15px;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-time {
+            flex: 1;
+        }
+
+        .status-icons {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        /* Main Content Area */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: var(--bottom-nav-height);
+        }
+
+        .content-area::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--bottom-nav-height);
+            background: rgba(18, 18, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 100;
+            max-width: 430px;
+            margin: 0 auto;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 0;
+            color: var(--spotify-gray);
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .nav-item.active {
+            color: var(--spotify-green);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-label {
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 4px;
+            right: 50%;
+            margin-right: -16px;
+            width: 8px;
+            height: 8px;
+            background: var(--spotify-green);
+            border-radius: 50%;
+        }
+
+        /* Discovery Feed - Swipeable Cards */
+        .discovery-screen {
+            padding: 20px 16px;
+            min-height: 100vh;
+        }
+
+        .discovery-header {
+            margin-bottom: 24px;
+        }
+
+        .screen-title {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .screen-subtitle {
+            font-size: 15px;
+            color: var(--spotify-gray);
+        }
+
+        .swipe-container {
+            position: relative;
+            width: 100%;
+            height: 580px;
+            margin-bottom: 24px;
+        }
+
+        .swipe-card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: var(--spotify-darker);
+            border-radius: 24px;
+            overflow: hidden;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .swipe-card:nth-child(1) {
+            z-index: 3;
+        }
+
+        .swipe-card:nth-child(2) {
+            z-index: 2;
+            transform: scale(0.95) translateY(10px);
+            opacity: 0.7;
+        }
+
+        .swipe-card:nth-child(3) {
+            z-index: 1;
+            transform: scale(0.9) translateY(20px);
+            opacity: 0.4;
+        }
+
+        .card-cover {
+            width: 100%;
+            height: 55%;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            position: relative;
+        }
+
+        .swipe-card:nth-child(2n) .card-cover {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        }
+
+        .swipe-card:nth-child(3n) .card-cover {
+            background: linear-gradient(135deg, var(--spotify-green), var(--accent-blue));
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            padding: 6px 12px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .card-content {
+            padding: 24px;
+            height: 45%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .card-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--spotify-green);
+        }
+
+        .card-description {
+            font-size: 14px;
+            color: var(--spotify-gray);
+            line-height: 1.5;
+            margin-bottom: 16px;
+            flex: 1;
+        }
+
+        .card-curator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 16px;
+        }
+
+        .curator-avatar-small {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--spotify-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--spotify-black);
+        }
+
+        .curator-info-small {
+            flex: 1;
+        }
+
+        .curator-name-small {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .curator-stats-small {
+            font-size: 12px;
+            color: var(--spotify-gray);
+        }
+
+        .card-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--spotify-gray);
+        }
+
+        .swipe-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 24px;
+        }
+
+        .swipe-button {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: var(--spotify-darker);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .swipe-button:active {
+            transform: scale(0.95);
+        }
+
+        .swipe-button.pass {
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+
+        .swipe-button.pass:active {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .swipe-button.like {
+            width: 72px;
+            height: 72px;
+            background: var(--spotify-green);
+            border-color: var(--spotify-green);
+        }
+
+        .swipe-button.super {
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .swipe-button.super:active {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        /* Profile Screen */
+        .profile-screen {
+            padding-bottom: 40px;
+        }
+
+        .profile-header-bg {
+            height: 200px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            position: relative;
+        }
+
+        .profile-avatar-large {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--spotify-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--spotify-black);
+            position: absolute;
+            bottom: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 4px solid var(--spotify-black);
+        }
+
+        .profile-info {
+            padding: 70px 24px 24px;
+            text-align: center;
+        }
+
+        .profile-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--spotify-green);
+            color: var(--spotify-black);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .profile-name {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .profile-specialty {
+            font-size: 14px;
+            color: var(--spotify-gray);
+            margin-bottom: 16px;
+        }
+
+        .profile-stats {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--spotify-green);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--spotify-gray);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 12px;
+            padding: 0 24px;
+            margin-bottom: 32px;
+        }
+
+        .btn-primary-mobile {
+            flex: 1;
+            padding: 14px 24px;
+            background: var(--spotify-green);
+            color: var(--spotify-black);
+            border: none;
+            border-radius: 24px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-secondary-mobile {
+            flex: 1;
+            padding: 14px 24px;
+            background: transparent;
+            color: var(--spotify-white);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .playlists-section {
+            padding: 0 24px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .see-all {
+            font-size: 14px;
+            color: var(--spotify-gray);
+        }
+
+        .playlist-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .playlist-item {
+            background: var(--spotify-darker);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .playlist-item-cover {
+            width: 100%;
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+        }
+
+        .playlist-item:nth-child(2n) .playlist-item-cover {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        }
+
+        .playlist-item-info {
+            padding: 12px;
+        }
+
+        .playlist-item-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .playlist-item-meta {
+            font-size: 12px;
+            color: var(--spotify-gray);
+        }
+
+        /* Analytics Screen */
+        .analytics-screen {
+            padding: 20px 24px 40px;
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card-mobile {
+            background: var(--spotify-darker);
+            border-radius: 16px;
+            padding: 20px;
+            border-left: 4px solid var(--spotify-green);
+        }
+
+        .metric-label-mobile {
+            font-size: 12px;
+            color: var(--spotify-gray);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .metric-value-mobile {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .metric-change-mobile {
+            font-size: 12px;
+            color: var(--spotify-green);
+        }
+
+        .chart-card-mobile {
+            background: var(--spotify-darker);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .chart-title-mobile {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .chart-mobile {
+            height: 180px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .chart-bar-mobile {
+            flex: 1;
+            background: linear-gradient(180deg, var(--spotify-green), var(--accent-purple));
+            border-radius: 6px 6px 0 0;
+            min-height: 20px;
+        }
+
+        /* Earnings Screen */
+        .earnings-screen {
+            padding: 20px 24px 40px;
+        }
+
+        .earnings-card {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .earnings-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .earnings-amount {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .earnings-change {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .revenue-cards {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .revenue-card-mobile {
+            background: var(--spotify-darker);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .revenue-card-info {
+            flex: 1;
+        }
+
+        .revenue-card-title {
+            font-size: 14px;
+            color: var(--spotify-gray);
+            margin-bottom: 4px;
+        }
+
+        .revenue-card-amount {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .revenue-card-icon {
+            font-size: 32px;
+        }
+
+        /* Settings Screen */
+        .settings-screen {
+            padding: 20px 24px 40px;
+        }
+
+        .settings-group {
+            margin-bottom: 32px;
+        }
+
+        .settings-group-title {
+            font-size: 12px;
+            color: var(--spotify-gray);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .settings-item {
+            background: var(--spotify-darker);
+            padding: 16px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .settings-item-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .settings-icon {
+            font-size: 20px;
+        }
+
+        .settings-text {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .settings-arrow {
+            color: var(--spotify-gray);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease;
+        }
+
+        /* Pull to Refresh Indicator */
+        .pull-indicator {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: top 0.3s ease;
+            font-size: 20px;
+        }
+
+        .pull-indicator.visible {
+            top: 60px;
+        }
+
+        /* Responsive */
+        @media (max-width: 430px) {
+            .swipe-container {
+                height: 520px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Mock Data
+        const mockPlaylists = [
+            {
+                id: 1,
+                title: "midnight thoughts",
+                description: "Dreamy indie tracks for late night introspection and stargazing sessions.",
+                curator: "Maya Chen",
+                curatorInitial: "M",
+                followers: "12.4K",
+                tracks: 47,
+                duration: "3h 21m",
+                price: "Free",
+                tier: "free",
+                engagement: 94
+            },
+            {
+                id: 2,
+                title: "4am warehouse",
+                description: "Deep house and minimal techno for underground vibes. Berlin basement energy.",
+                curator: "DJ Satori",
+                curatorInitial: "D",
+                followers: "28.9K",
+                tracks: 63,
+                duration: "4h 12m",
+                price: "$4.99/mo",
+                tier: "premium",
+                engagement: 89
+            },
+            {
+                id: 3,
+                title: "velvet lounge",
+                description: "Smooth jazz fusion and neo-soul. Your favorite cocktail bar soundtrack.",
+                curator: "Alex Rivers",
+                curatorInitial: "A",
+                followers: "45.7K",
+                tracks: 56,
+                duration: "3h 47m",
+                price: "$9.99/mo",
+                tier: "exclusive",
+                engagement: 96
+            },
+            {
+                id: 4,
+                title: "golden hour",
+                description: "Warm indie folk for sunset drives. California coast vibes.",
+                curator: "Sam Cooper",
+                curatorInitial: "S",
+                followers: "18.7K",
+                tracks: 41,
+                duration: "2h 54m",
+                price: "$2.99/mo",
+                tier: "premium",
+                engagement: 87
+            }
+        ];
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('discover');
+            const [currentTime, setCurrentTime] = useState('9:41');
+
+            useEffect(() => {
+                const updateTime = () => {
+                    const now = new Date();
+                    const hours = now.getHours() % 12 || 12;
+                    const minutes = now.getMinutes().toString().padStart(2, '0');
+                    setCurrentTime(`${hours}:${minutes}`);
+                };
+                updateTime();
+                const interval = setInterval(updateTime, 60000);
+                return () => clearInterval(interval);
+            }, []);
+
+            return (
+                <div className="ios-app">
+                    <div className="status-bar">
+                        <div className="status-time">{currentTime}</div>
+                        <div className="status-icons">
+                            <span>📶</span>
+                            <span>📡</span>
+                            <span>🔋</span>
+                        </div>
+                    </div>
+
+                    <div className="content-area">
+                        {activeTab === 'discover' && <DiscoveryScreen playlists={mockPlaylists} />}
+                        {activeTab === 'profile' && <ProfileScreen />}
+                        {activeTab === 'analytics' && <AnalyticsScreen />}
+                        {activeTab === 'earnings' && <EarningsScreen />}
+                        {activeTab === 'settings' && <SettingsScreen />}
+                    </div>
+
+                    <div className="bottom-nav">
+                        <div 
+                            className={`nav-item ${activeTab === 'discover' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('discover')}
+                        >
+                            <div className="nav-icon">🔍</div>
+                            <div className="nav-label">Discover</div>
+                        </div>
+                        <div 
+                            className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('profile')}
+                        >
+                            <div className="nav-icon">👤</div>
+                            <div className="nav-label">Profile</div>
+                        </div>
+                        <div 
+                            className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('analytics')}
+                        >
+                            <div className="nav-icon">📊</div>
+                            <div className="nav-label">Analytics</div>
+                            <div className="notification-badge"></div>
+                        </div>
+                        <div 
+                            className={`nav-item ${activeTab === 'earnings' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('earnings')}
+                        >
+                            <div className="nav-icon">💰</div>
+                            <div className="nav-label">Earnings</div>
+                        </div>
+                        <div 
+                            className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('settings')}
+                        >
+                            <div className="nav-icon">⚙️</div>
+                            <div className="nav-label">Settings</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function DiscoveryScreen({ playlists }) {
+            const [cards, setCards] = useState(playlists);
+            const [isPulling, setIsPulling] = useState(false);
+
+            const handlePass = () => {
+                setCards(prev => prev.slice(1));
+            };
+
+            const handleLike = () => {
+                setCards(prev => prev.slice(1));
+            };
+
+            const handleSuper = () => {
+                setCards(prev => prev.slice(1));
+            };
+
+            return (
+                <div className="discovery-screen fade-in">
+                    <div className="pull-indicator">↓</div>
+                    
+                    <div className="discovery-header">
+                        <h1 className="screen-title">Discover</h1>
+                        <p className="screen-subtitle">Swipe to find your next favorite playlist</p>
+                    </div>
+
+                    <div className="swipe-container">
+                        {cards.slice(0, 3).map((playlist, index) => (
+                            <div key={playlist.id} className="swipe-card">
+                                <div className="card-cover">
+                                    <div className="card-badge">{playlist.tier}</div>
+                                </div>
+                                <div className="card-content">
+                                    <div className="card-header">
+                                        <div className="card-title">{playlist.title}</div>
+                                        <div className="card-price">{playlist.price}</div>
+                                    </div>
+                                    <div className="card-description">{playlist.description}</div>
+                                    <div className="card-curator">
+                                        <div className="curator-avatar-small">{playlist.curatorInitial}</div>
+                                        <div className="curator-info-small">
+                                            <div className="curator-name-small">
+                                                {playlist.curator}
+                                                <span>✓</span>
+                                            </div>
+                                            <div className="curator-stats-small">{playlist.followers} followers</div>
+                                        </div>
+                                    </div>
+                                    <div className="card-meta">
+                                        <span>🎵 {playlist.tracks} tracks</span>
+                                        <span>⏱ {playlist.duration}</span>
+                                        <span>❤️ {playlist.engagement}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="swipe-actions">
+                        <div className="swipe-button pass" onClick={handlePass}>✕</div>
+                        <div className="swipe-button like" onClick={handleLike}>❤️</div>
+                        <div className="swipe-button super" onClick={handleSuper}>⭐</div>
+                    </div>
+
+                    {cards.length === 0 && (
+                        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--spotify-gray)' }}>
+                            <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎉</div>
+                            <h3 style={{ fontSize: '20px', marginBottom: '8px' }}>All caught up!</h3>
+                            <p>Pull to refresh for more playlists</p>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function ProfileScreen() {
+            return (
+                <div className="profile-screen fade-in">
+                    <div className="profile-header-bg">
+                        <div className="profile-avatar-large">M</div>
+                    </div>
+                    
+                    <div className="profile-info">
+                        <div className="profile-badge">✓ Verified Curator</div>
+                        <h1 className="profile-name">Maya Chen</h1>
+                        <p className="profile-specialty">Indie Sleaze • Lo-fi • Dream Pop</p>
+                        
+                        <div className="profile-stats">
+                            <div className="stat">
+                                <div className="stat-value">12.4K</div>
+                                <div className="stat-label">Followers</div>
+                            </div>
+                            <div className="stat">
+                                <div className="stat-value">847K</div>
+                                <div className="stat-label">Reach</div>
+                            </div>
+                            <div className="stat">
+                                <div className="stat-value">94%</div>
+                                <div className="stat-label">Engagement</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="profile-actions">
+                        <button className="btn-primary-mobile">Follow</button>
+                        <button className="btn-secondary-mobile">Message</button>
+                    </div>
+
+                    <div className="playlists-section">
+                        <div className="section-header">
+                            <h2 className="section-title">Playlists</h2>
+                            <span className="see-all">See all</span>
+                        </div>
+                        <div className="playlist-grid">
+                            {[
+                                { title: "midnight thoughts", meta: "47 tracks" },
+                                { title: "sunday mornings", meta: "32 tracks" },
+                                { title: "indie sleaze", meta: "89 tracks" },
+                                { title: "dreamstate", meta: "56 tracks" }
+                            ].map((playlist, index) => (
+                                <div key={index} className="playlist-item">
+                                    <div className="playlist-item-cover"></div>
+                                    <div className="playlist-item-info">
+                                        <div className="playlist-item-title">{playlist.title}</div>
+                                        <div className="playlist-item-meta">{playlist.meta}</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function AnalyticsScreen() {
+            const chartData = [65, 78, 92, 71, 85, 95, 88];
+
+            return (
+                <div className="analytics-screen fade-in">
+                    <div className="discovery-header">
+                        <h1 className="screen-title">Analytics</h1>
+                        <p className="screen-subtitle">Last 30 days</p>
+                    </div>
+
+                    <div className="metrics-row">
+                        <div className="metric-card-mobile">
+                            <div className="metric-label-mobile">Reach</div>
+                            <div className="metric-value-mobile">847K</div>
+                            <div className="metric-change-mobile">↑ 23%</div>
+                        </div>
+                        <div className="metric-card-mobile">
+                            <div className="metric-label-mobile">Engagement</div>
+                            <div className="metric-value-mobile">94%</div>
+                            <div className="metric-change-mobile">↑ 8%</div>
+                        </div>
+                    </div>
+
+                    <div className="metrics-row">
+                        <div className="metric-card-mobile">
+                            <div className="metric-label-mobile">Followers</div>
+                            <div className="metric-value-mobile">1.2K</div>
+                            <div className="metric-change-mobile">↑ 31%</div>
+                        </div>
+                        <div className="metric-card-mobile">
+                            <div className="metric-label-mobile">Completion</div>
+                            <div className="metric-value-mobile">78%</div>
+                            <div className="metric-change-mobile">↑ 5%</div>
+                        </div>
+                    </div>
+
+                    <div className="chart-card-mobile">
+                        <h3 className="chart-title-mobile">Daily Listeners</h3>
+                        <div className="chart-mobile">
+                            {chartData.map((value, index) => (
+                                <div 
+                                    key={index} 
+                                    className="chart-bar-mobile" 
+                                    style={{ height: `${value}%` }}
+                                ></div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function EarningsScreen() {
+            return (
+                <div className="earnings-screen fade-in">
+                    <div className="discovery-header">
+                        <h1 className="screen-title">Earnings</h1>
+                        <p className="screen-subtitle">This month</p>
+                    </div>
+
+                    <div className="earnings-card">
+                        <div className="earnings-label">Total Earnings</div>
+                        <div className="earnings-amount">$2,847</div>
+                        <div className="earnings-change">+47% vs last month</div>
+                    </div>
+
+                    <div className="revenue-cards">
+                        <div className="revenue-card-mobile">
+                            <div className="revenue-card-info">
+                                <div className="revenue-card-title">Subscriptions</div>
+                                <div className="revenue-card-amount">$1,680</div>
+                            </div>
+                            <div className="revenue-card-icon">💎</div>
+                        </div>
+                        <div className="revenue-card-mobile">
+                            <div className="revenue-card-info">
+                                <div className="revenue-card-title">Tips</div>
+                                <div className="revenue-card-amount">$847</div>
+                            </div>
+                            <div className="revenue-card-icon">💸</div>
+                        </div>
+                        <div className="revenue-card-mobile">
+                            <div className="revenue-card-info">
+                                <div className="revenue-card-title">Brand Deals</div>
+                                <div className="revenue-card-amount">$320</div>
+                            </div>
+                            <div className="revenue-card-icon">🤝</div>
+                        </div>
+                    </div>
+
+                    <button className="btn-primary-mobile" style={{ width: '100%' }}>Request Payout</button>
+                </div>
+            );
+        }
+
+        function SettingsScreen() {
+            return (
+                <div className="settings-screen fade-in">
+                    <div className="discovery-header">
+                        <h1 className="screen-title">Settings</h1>
+                        <p className="screen-subtitle">Manage your account</p>
+                    </div>
+
+                    <div className="settings-group">
+                        <div className="settings-group-title">Account</div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">👤</div>
+                                <div className="settings-text">Edit Profile</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">🔔</div>
+                                <div className="settings-text">Notifications</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">🔒</div>
+                                <div className="settings-text">Privacy</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                    </div>
+
+                    <div className="settings-group">
+                        <div className="settings-group-title">Curator Tools</div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">📊</div>
+                                <div className="settings-text">Analytics Settings</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">💰</div>
+                                <div className="settings-text">Payout Methods</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">✅</div>
+                                <div className="settings-text">Verification</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                    </div>
+
+                    <div className="settings-group">
+                        <div className="settings-group-title">Support</div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">❓</div>
+                                <div className="settings-text">Help Center</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                        <div className="settings-item">
+                            <div className="settings-item-content">
+                                <div className="settings-icon">📧</div>
+                                <div className="settings-text">Contact Us</div>
+                            </div>
+                            <div className="settings-arrow">›</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
